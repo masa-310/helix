@@ -31,6 +31,8 @@ pub enum Variable {
     ///
     /// This corresponds to `crate::Document::display_name`.
     BufferName,
+    /// A space-separated list of paths for all open buffers.
+    AllBufferPaths,
     /// The absolute path of the currently focused document. For scratch buffers this will default
     /// to the current working directory.
     FilePathAbsolute,
@@ -55,6 +57,7 @@ impl Variable {
         Self::CursorLine,
         Self::CursorColumn,
         Self::BufferName,
+        Self::AllBufferPaths,
         Self::FilePathAbsolute,
         Self::LineEnding,
         Self::CurrentWorkingDirectory,
@@ -70,6 +73,7 @@ impl Variable {
             Self::CursorLine => "cursor_line",
             Self::CursorColumn => "cursor_column",
             Self::BufferName => "buffer_name",
+            Self::AllBufferPaths => "all_buffer_paths",
             Self::FilePathAbsolute => "file_path_absolute",
             Self::LineEnding => "line_ending",
             Self::CurrentWorkingDirectory => "current_working_directory",
@@ -86,6 +90,7 @@ impl Variable {
             "cursor_line" => Some(Self::CursorLine),
             "cursor_column" => Some(Self::CursorColumn),
             "buffer_name" => Some(Self::BufferName),
+            "all_buffer_paths" => Some(Self::AllBufferPaths),
             "file_path_absolute" => Some(Self::FilePathAbsolute),
             "line_ending" => Some(Self::LineEnding),
             "workspace_directory" => Some(Self::WorkspaceDirectory),
@@ -249,6 +254,14 @@ fn expand_variable(editor: &Editor, variable: Variable) -> Result<Cow<'static, s
             } else {
                 Ok(Cow::Borrowed(crate::document::SCRATCH_BUFFER_NAME))
             }
+        }
+        Variable::AllBufferPaths => {
+            let paths: Vec<&str> = editor
+                .documents()
+                .flat_map(|d| d.path())
+                .flat_map(|p| p.to_str())
+                .collect();
+            Ok(Cow::Owned(paths.join(" ")))
         }
         Variable::FilePathAbsolute => {
             let path = match doc.path() {
